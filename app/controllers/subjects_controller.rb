@@ -1,7 +1,6 @@
 class SubjectsController < ApplicationController
   before_action :set_subject, only: [:show, :update, :destroy]
   before_action :authorize_teacher_or_admin!
-  before_action :check_subject_permission, only: [:update, :destroy]
 
   def index
     subjects = if current_user.admin?
@@ -14,20 +13,14 @@ class SubjectsController < ApplicationController
   end
 
   def show
-    unless current_user.admin? || @subject.teacher_id == current_user.id
-      return render json: { error: 'Acesso negado' }, status: :forbidden
-    end
-
     render json: subject_json(@subject), status: :ok
   end
 
   def create
     subject = current_school.subjects.build(subject_params)
     
-    # If teacher creates, set themselves as teacher
-    if current_user.teacher?
-      subject.teacher_id = current_user.id
-    end
+    # Se teacher_id não veio no parâmetro, usa o current_user
+    subject.teacher_id ||= current_user.id if current_user.teacher?
     
     if subject.save
       render json: subject_json(subject), status: :created
@@ -37,7 +30,7 @@ class SubjectsController < ApplicationController
   end
 
   def update
-    if @subject.update(subject_update_params)
+    if @subject.update(subject_params)
       render json: subject_json(@subject), status: :ok
     else
       render json: { errors: @subject.errors.full_messages }, status: :unprocessable_entity
@@ -65,14 +58,6 @@ class SubjectsController < ApplicationController
     params.require(:subject).permit(
       :name, :code, :number_of_grades, :passing_average, :recovery_average, :teacher_id
     )
-  end
-
-  def subject_update_params
-    allowed = [:name, :number_of_grades, :passing_average, :recovery_average]
-    # Only admin can change code and teacher
-    allowed += [:code, :teacher_id] if current_user.admin?
-    
-    params.require(:subject).permit(*allowed)
   end
 
   def subject_json(subject)

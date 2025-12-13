@@ -5,6 +5,7 @@ class UsersController < ApplicationController
 
   def index
     users = current_school.users
+    users = users.where(user_type: params[:user_type]) if params[:user_type].present?
     render json: users.map { |u| user_json(u) }, status: :ok
   end
 
