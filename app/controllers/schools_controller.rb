@@ -1,7 +1,12 @@
 class SchoolsController < ApplicationController
-  skip_before_action :authenticate_user!, only: [:create]
+  skip_before_action :authenticate_user!, only: [:create, :public_index]
   before_action :set_school, only: [:show, :update, :destroy]
-  before_action :authorize_admin!, except: [:create, :show]
+  before_action :authorize_admin!, except: [:create, :show, :public_index]
+
+  def public_index
+    schools = School.only(:id, :name).all
+    render json: schools.map { |s| { id: s.id.to_s, name: s.name } }, status: :ok
+  end
 
   def index
     if current_user.admin?

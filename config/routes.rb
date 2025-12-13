@@ -6,6 +6,9 @@ Rails.application.routes.draw do
   post 'users/login', to: 'users#login'
   get 'users/me', to: 'users#me'
 
+  # Public routes
+  get 'schools/public', to: 'schools#public_index'
+
   # RESTful resources
   resources :schools
   resources :users, except: [:new, :edit]
